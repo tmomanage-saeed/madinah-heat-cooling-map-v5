@@ -1,0 +1,86 @@
+# Madinah Cooling Map, v5 (surface heat + destination-based pedestrian movement)
+
+Two interactive web maps for Madinah, built on the measured land surface temperature map.
+Every layer follows the real 30 m heat pixels, real streets and real buildings. There are no circles and no 1 km cells.
+
+**Open:** `index.html` (single file, data embedded). The satellite basemap needs an internet connection.
+
+**What changed from v4:** pedestrian movement is now driven by destinations. A street has movement only if a mosque, school, bus or rail stop, mall, park or shop / food / service place is within a 10-minute walk (800 m). The old 250 m Pedestrian Movement Index hexes gave high movement in dense housing with no destination nearby, so they are no longer used. The new movement feeds both maps: the Map 02 colour and the 20 % "Where people walk" step of Map 01.
+
+## Pedestrian movement (both maps), `movement_v5.py`
+
+| Input | Source | Weight |
+|---|---|---|
+| Mosques, schools | OpenStreetMap (`Madinah_City.gdb`) | 3 |
+| Bus stations / stops, shopping malls | OpenStreetMap | 2.5 |
+| Parks | OpenStreetMap | 1.5 |
+| Masjid an-Nabawi | OpenStreetMap | 10 |
+| Extra mosques (no OSM mosque within 40 m) | Overture Maps places, release 2026-11-18.0 | 3 |
+| Extra malls / department stores (no OSM mall within 80 m) | Overture Maps | 2.5 |
+| Public transport (bus, rail, taxi) | Overture Maps | 2.5 |
+| Shops, food, health, banks, hotels, education, government | Overture Maps | 1 |
+
+- The weights are the same as "Places people use" in Map 01.
+- Overture places are used only with confidence of 0.4 or more and if not marked closed. Car-only, industrial, office-only and natural features are left out (full list in `movement_v5.py`).
+- **Walking distance:** each destination spreads over 800 m, a 10-minute walk at 1.1 m/s, using the same quartic kernel as Map 01. Beyond 800 m from every destination, movement is zero.
+- **Streets:** movement = destinations × (0.5 + 0.5 × street density). Street density is the walkable OSM street length within 150 m (motorways excluded).
+- **Classes** are the 40 / 65 / 85 / 95th percentiles of the cells with movement, as in Map 01: Very Low, Low, Medium, High, Very High.
+- **Result:**
+  - 263 km² of the 664 km² city boundary has movement. 401 km² has none (mountains, desert, empty land, housing with no destination within 800 m).
+  - Very High movement covers 13.1 km² in 10 zones.
+- **Destinations used:**
+  - 747 from OpenStreetMap.
+  - 3,554 extra from Overture: 165 mosques, 66 malls, 18 public transport stops and 3,305 shops, food and services.
+
+## Map 01: Priority Areas for Cooling (layer by layer)
+
+| Step | Layer | Weight | Source |
+|---|---|---|---|
+| 1 | Land surface temperature | 40 % | `Heat_Zones_Madinah` (land surface temperature classes, 30 m) |
+| 2 | Places people use | 25 % | Mosques and schools 3, bus and malls 2.5, parks 1.5, Masjid an-Nabawi 10, within 300 m |
+| 3 | Where people walk | 20 % | Pedestrian movement v5 (percentile rank, above) |
+| 4 | Missing shade | 15 % | 1 − green share within about 270 m (OSM green land use + measured tree canopy) |
+| = | Cooling priority | | All four combined on a 30 m grid |
+
+- The weights are planning weights: heat first, then people.
+- **Classes** are set by share of street length: Critical is the top 5 %, Very High 85–95 %, High 65–85 %, Moderate 40–65 %, Low below 40 %.
+- **Trees** go on both sides of every walkable street. Spacing is set for each 50 m stretch from the priority under it:
+
+  | Priority | Critical | Very High | High | Moderate | Low |
+  |---|---|---|---|---|---|
+  | Tree every | 8 m | 10 m | 12 m | 16 m | 24 m |
+  | Trees | 32,079 | 76,660 | 132,901 | 146,745 | 167,457 |
+
+  - Crown: 53 m², the mean of 40,800 trees measured in Madinah (Meta/WRI 1 m canopy height).
+  - Trees are not placed on buildings, roads, junction corners or the Haram plaza.
+- **Result:**
+  - 567,663 new trees: 555,849 street trees and 11,814 at sites.
+  - Air about 0.34 °C cooler in High+ areas (130 km²) when the trees are mature. This uses +10.3 % canopy × 0.33 °C per 10 % canopy (WRI).
+- **Click anywhere** to see the priority class, the four components and the street tree spacing.
+
+## Map 02: Pedestrian Movement
+- **Colour:** pedestrian movement v5. Gold is very low, deep purple is very high, and there is no colour where nothing is within a 10-minute walk.
+- **Streets:** all 7,713 km of OSM streets inside the boundary, motorways excluded. Brighter means more movement.
+- **Walkers:**
+  - 7,000 walkers on random 300–900 m walks along the streets. They start in proportion to street length × movement, so there are none where movement is zero.
+  - The v3 walkers to the Haram and across the city are kept where movement is above zero.
+  - Walkers go both ways on the Quba – Masjid an-Nabawi walkway (the two OSM footways of Quba Avenue).
+- **Busy street corridors:** 732 km. The v3 corridors are kept only where movement is above zero (21 km dropped).
+- **Points:** mosques, bus / rail stops, malls, and shops / food / services. All are off by default; click a point for its name and source.
+- **Click anywhere** for the movement class and the destinations within a 10-minute walk.
+
+## Rebuild
+```
+python -I movement_v5.py      # destination-based movement -> movement_30m.npy, movement_rank_30m.npy, movement_v5.json
+python -I heat_priority.py    # priority grid, street trees, layers -> madinah_data_v4.json
+python -I pmi_layer.py        # Map 02 movement colour, extra points, click grid
+python -I quba_walk.py        # Quba - Masjid an-Nabawi walkway paths
+python -I streets_walk.py     # all streets + walkers; filters v3 walkers / corridors to movement > 0
+python -I patch_v4.py         # template_v4.html from ../web/template.html
+python -I patch_v4_existing.py
+python -I patch_v4_map2clean.py
+python -I patch_v5_movement.py
+python -I inject_v4.py        # -> index.html
+```
+Use the ArcGIS Pro Python (`arcgispro-py3`). Only GDAL, numpy, scipy and duckdb are needed, no arcpy.
+The Overture download script is `../overture/get_overture_places.py`.

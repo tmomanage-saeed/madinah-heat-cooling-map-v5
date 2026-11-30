@@ -1,0 +1,54 @@
+# v5 front-end: destination-based movement (movement_v5.py) on Map 02.
+#  - click popup: movement class from the 90 m rank grid + the destinations within a 10-minute walk (800 m)
+#  - point layers: OSM + Overture mosques, malls, bus / rail stops, and a new "Shops, food & services" layer
+# Runs in place on template_v4.html after patch_v4.py, patch_v4_existing.py, patch_v4_map2clean.py.
+import re
+P = r'C:\GIS\Madinah_Map\web_v5\template_v4.html'
+s = open(P, encoding='utf-8').read()
+def R(a, b):
+    global s
+    assert s.count(a) == 1, 'count %d: %s' % (s.count(a), a[:90]); s = s.replace(a, b)
+
+# shops category colour + combined point source (OSM sites + Overture extras)
+R("const PI={Mosque:'🕌',School:'🏫',Bus:'🚌',Mall:'🛍',Park:'🌳'};", "const PI={Mosque:'🕌',School:'🏫',Bus:'🚌',Mall:'🛍',Park:'🌳',Shop:'🛒'};")
+R("let map2=null,", """// all destinations: OSM sites + Overture places (movement_v5.py)
+const SHOP_C='#fbbf24';
+const SITES_ALL={type:'FeatureCollection',features:D.sites.features.map(f=>({type:'Feature',properties:{cat:f.properties.cat,name:f.properties.name||'',src:'OpenStreetMap'},geometry:f.geometry}))};
+if(D.places_v5)Object.entries(D.places_v5).forEach(([k,a])=>a.forEach(r=>SITES_ALL.features.push({type:'Feature',properties:{cat:k,name:r[2],t:r[3].replace(/_/g,' '),src:'Overture Maps'},geometry:{type:'Point',coordinates:[r[0],r[1]]}})));
+// movement rank grid (90 m, lon/lat): 0 = no movement, 1..255 = rank
+const MG=D.mgrid?(()=>{const b=atob(D.mgrid.v),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return{...D.mgrid,u}})():null;
+function mvAt(lon,lat){if(!MG)return 0;const c=Math.floor((lon-MG.x0)/MG.dx),r=Math.floor((MG.y1-lat)/MG.dy);if(c<0||r<0||c>=MG.w||r>=MG.h)return 0;const v=MG.u[r*MG.w+c];return v?(v-1)/254:0}
+const mvCls=v=>v<=0?0:v<0.40?1:v<0.65?2:v<0.85?3:v<0.95?4:5;
+function nearby(lon,lat,R){const o={};const kx=101200,ky=110900;for(const f of SITES_ALL.features){const c=f.geometry.coordinates,dx=(c[0]-lon)*kx,dy=(c[1]-lat)*ky;if(dx*dx+dy*dy<=R*R)o[f.properties.cat]=(o[f.properties.cat]||0)+1}return o}
+let map2=null,""")
+for lay in ("sites2h", "sites2", "sites2t"):
+    R("map2.addLayer({id:'%s',type:'%s',source:'sites'," % (lay, 'symbol' if lay == 'sites2t' else 'circle'),
+      "map2.addLayer({id:'%s',type:'%s',source:'sitesAll'," % (lay, 'symbol' if lay == 'sites2t' else 'circle'))
+R("const SCOL=['match',['get','cat'],'Mosque',CAT.Mosque.c,'Bus',CAT.Bus.c,CAT.Mall.c];",
+  "map2.addSource('sitesAll',{type:'geojson',data:SITES_ALL});const SCOL=['match',['get','cat'],'Mosque',CAT.Mosque.c,'Bus',CAT.Bus.c,'Shop',SHOP_C,CAT.Mall.c];")
+R("show={str:true,sites2:false,sM:false,sB:false,sL:false,", "show={str:true,sites2:false,sM:false,sB:false,sL:false,sS:false,")
+R("['sM','Mosques'],['sB','Bus stations / stops'],['sL','Shopping malls']];",
+  "['sM','Mosques'],['sB','Bus / rail stations & stops'],['sL','Shopping malls'],['sS','Shops, food & services']];")
+R("const c=[show.sM&&'Mosque',show.sB&&'Bus',show.sL&&'Mall']", "const c=[show.sM&&'Mosque',show.sB&&'Bus',show.sL&&'Mall',show.sS&&'Shop']")
+R("Bus station / stop</div>`:''}${show.sL?", "Bus / rail station &amp; stop</div>`:''}${show.sL?")
+R("Shopping mall</div>`:''}", "Shopping mall</div>`:''}${show.sS?`<div class=\"lg\"><span class=\"sw c\" style=\"background:${SHOP_C};border:1.5px solid #fff\"></span>Shop, food &amp; service</div>`:''}")
+# click on a point (all sources)
+R("const on={Mosque:show.sM,Bus:show.sB,Mall:show.sL};let best=null,bd=14;for(const f of D.sites.features){",
+  "const on={Mosque:show.sM,Bus:show.sB,Mall:show.sL,Shop:show.sS};let best=null,bd=14;for(const f of SITES_ALL.features){")
+R("nm={Mosque:'Mosque',Bus:'Bus station / stop',Mall:'Shopping mall'}[k];", "nm={Mosque:'Mosque',Bus:'Bus / rail station or stop',Mall:'Shopping mall',Shop:best.properties.t||'Shop / service'}[k];")
+R("""<div class="s" style="color:${CAT[k].c}">${nm}</div></div>`).addTo(map2);return}}""",
+  """<div class="s" style="color:${(CAT[k]||{c:SHOP_C}).c}">${nm}</div><div class="s">Source: ${best.properties.src}</div></div>`).addTo(map2);return}}""")
+# click anywhere: movement class + destinations within a 10-minute walk
+a = s.index("const p=hexAt(e.lngLat.lng,e.lngLat.lat);"); b = s.index(".addTo(map2)});", a) + len(".addTo(map2)});")
+s = s[:a] + """const mv=mvAt(e.lngLat.lng,e.lngLat.lat),mc=mvCls(mv),nb=nearby(e.lngLat.lng,e.lngLat.lat,800),
+        NL=[['Mosque','🕌','mosque'],['School','🏫','school'],['Bus','🚌','bus / rail stop'],['Mall','🛍','mall'],['Park','🌳','park'],['Shop','🛒','shop / food / service']],
+        lst=NL.filter(([k])=>nb[k]).map(([k,i,l])=>`<div style="display:flex;justify-content:space-between"><span>${i} ${l}${nb[k]>1&&!l.includes('/')?'s':''}</span><b>${nb[k]}</b></div>`).join('');
+      new maplibregl.Popup({maxWidth:'300px'}).setLngLat(e.lngLat).setHTML(`<div class="pp">${mc?`<h5>Pedestrian movement: <span style="color:${PMI_COL[mc]}">${PMI_LBL[mc]}</span></h5><div class="s">Busier than ${Math.round(mv*100)} % of the places with movement</div>`:'<h5>No pedestrian movement</h5><div class="s">No mosque, school, bus stop, mall, park or shop within a 10-minute walk</div>'}
+        ${lst?`<div style="margin-top:8px;font-size:12px"><b>Within a 10-minute walk (800 m)</b>${lst}</div>`:''}</div>`).addTo(map2)});""" + s[b:]
+# hidden method note: current method
+R("<div class=\"formula\">PMI = 35% Walkability + 45% Destinations + 20% Built</div>",
+  "<div class=\"formula\">Movement = destinations within an 800 m walk × (0.5 + 0.5 × street density)</div>")
+# data credits: Overture Maps places (CDLA-Permissive-2.0) are now used
+R('<span>Open data · OpenStreetMap · Meta/WRI tree canopy</span>', '<span>Open data · OpenStreetMap · Overture Maps · Meta/WRI tree canopy</span>')
+open(P, 'w', encoding='utf-8').write(s)
+print('ok v5 movement')
