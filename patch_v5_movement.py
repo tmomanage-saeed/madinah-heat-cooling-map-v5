@@ -50,5 +50,24 @@ R("<div class=\"formula\">PMI = 35% Walkability + 45% Destinations + 20% Built</
   "<div class=\"formula\">Movement = destinations within an 800 m walk × (0.5 + 0.5 × street density)</div>")
 # data credits: Overture Maps places (CDLA-Permissive-2.0) are now used
 R('<span>Open data · OpenStreetMap · Meta/WRI tree canopy</span>', '<span>Open data · OpenStreetMap · Overture Maps · Meta/WRI tree canopy</span>')
+
+# ---------- Map 01: one logic for all people layers + client styling ----------
+# Critical colour #A50026 (client) everywhere the Critical class is drawn (map, legend, step swatch, KPI)
+assert s.count('#7f1d1d') == 3; s = s.replace('#7f1d1d', '#a50026')
+# less transparent: land surface temperature and cooling priority
+R("'fill-opacity':['interpolate',['linear'],['zoom'],9,0.72,13,0.55,16,0.32]", "'fill-opacity':['interpolate',['linear'],['zoom'],9,0.9,13,0.8,16,0.62]")
+R("'raster-opacity':k==='shade'?", "'raster-opacity':k==='prio'?['interpolate',['linear'],['zoom'],9,0.95,14,0.9,16,0.75]:k==='shade'?")
+# step texts follow the v5 data
+R("d:'Mosques, schools, bus stops, malls, parks'", "d:'Mosques, schools, bus stops, malls, parks, shops'")
+R("Walking corridors · thicker line = more people", "Places within a 10-min walk, on every street")
+# "Where people walk": every street of Madinah, brightness = movement (same streets as Map 02)
+R("map1.addLayer({id:'corr1',", """if(D.streets){const o=D.streets.o,F=D.streets.l.map(r=>{const c=[];for(let i=1;i<r.length;i+=2)c.push([o[0]+r[i]/1e5,o[1]+r[i+1]/1e5]);return{type:'Feature',properties:{p:r[0]},geometry:{type:'LineString',coordinates:c}}});
+    map1.addSource('streets1',{type:'geojson',data:{type:'FeatureCollection',features:F}});
+    map1.addLayer({id:'streets1',type:'line',source:'streets1',layout:{visibility:'none','line-join':'round','line-cap':'round'},paint:{'line-color':'#ffffff','line-opacity':['interpolate',['linear'],['get','p'],0,0.22,60,0.5,100,0.7],'line-width':['interpolate',['linear'],['zoom'],10,0.35,13,0.9,16,2.4]}})}
+  map1.addLayer({id:'corr1',""")
+R("map1.setLayoutProperty('corr1','visibility',layerOn==='walk'?'visible':'none');",
+  "map1.setLayoutProperty('corr1','visibility',layerOn==='walk'?'visible':'none');if(map1.getLayer('streets1'))map1.setLayoutProperty('streets1','visibility',layerOn==='walk'?'visible':'none');")
+R("<div class=\"lg\"><span class=\"sw l\" style=\"background:#fff7d6\"></span>Busy street (width = people)</div>",
+  "<div class=\"lg\"><span class=\"sw l\" style=\"background:#ffffff88;height:1px\"></span>Street (all of Madinah)</div><div class=\"lg\"><span class=\"sw l\" style=\"background:#fff7d6\"></span>Busy street (width = people)</div>")
 open(P, 'w', encoding='utf-8').write(s)
 print('ok v5 movement')

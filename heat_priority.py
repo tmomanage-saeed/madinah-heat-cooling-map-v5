@@ -121,6 +121,14 @@ for fc, w in SENS_W.items():
         r, c = px(g.GetX(), g.GetY()); pts[r, c] += ww
 for f in gds.GetLayerByName("Parks"):
     p = f.GetGeometryRef().PointOnSurface(); r, c = px(p.GetX(), p.GetY()); pts[r, c] += PARK_W
+# v5: the same Overture Maps places as the movement surface (movement_v5.py), same weights:
+# extra mosques 3, malls 2.5, public transport 2.5, shops / food / services 1
+OV_W = {"Mosque": 3.0, "Mall": 2.5, "Bus": 2.5, "Shop": 1.0}
+_mv = json.load(open(os.path.join(HERE, "movement_v5.json"), encoding="utf-8"))["extra"]
+for k_, lst_ in _mv.items():
+    for lon_, lat_, *_ in lst_:
+        x_, y_, _ = to_utm.TransformPoint(lon_, lat_); r, c = px(x_, y_); pts[r, c] += OV_W[k_]
+log(f"Places: Overture added {sum(len(v) for v in _mv.values())}")
 sens = fftconvolve(pts, kern(SENS_R), mode="same")
 hp = np.zeros_like(pts); r, c = px(hx, hy); hp[r, c] = NABAWI_W
 sens += fftconvolve(hp, kern(SENS_R * 2), mode="same")
@@ -326,7 +334,7 @@ def ramp(v, valid, stops):
     out[..., 3] = np.where(valid, np.interp(v, xs, [s[2] for s in stops]), 0)
     return out
 
-CPI_COL = {1: "#fde68a", 2: "#fbbf24", 3: "#f97316", 4: "#dc2626", 5: "#7f1d1d"}
+CPI_COL = {1: "#fde68a", 2: "#fbbf24", 3: "#f97316", 4: "#dc2626", 5: "#a50026"}   # Critical = #A50026 (client)
 layers = {}
 # Missing shade is drawn at 10 m with every existing tree crown cut out (transparent),
 # so the area under existing canopy does not show at all in that layer.

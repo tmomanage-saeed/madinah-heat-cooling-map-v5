@@ -37,7 +37,7 @@ Every layer follows the real 30 m heat pixels, real streets and real buildings. 
 | Step | Layer | Weight | Source |
 |---|---|---|---|
 | 1 | Land surface temperature | 40 % | `Heat_Zones_Madinah` (land surface temperature classes, 30 m) |
-| 2 | Places people use | 25 % | Mosques and schools 3, bus and malls 2.5, parks 1.5, Masjid an-Nabawi 10, within 300 m |
+| 2 | Places people use | 25 % | Same destinations and weights as the movement (OSM + Overture: mosques and schools 3, bus / rail and malls 2.5, parks 1.5, shops / food / services 1, Masjid an-Nabawi 10), within 300 m |
 | 3 | Where people walk | 20 % | Pedestrian movement v5 (percentile rank, above) |
 | 4 | Missing shade | 15 % | 1 − green share within about 270 m (OSM green land use + measured tree canopy) |
 | = | Cooling priority | | All four combined on a 30 m grid |
@@ -49,13 +49,15 @@ Every layer follows the real 30 m heat pixels, real streets and real buildings. 
   | Priority | Critical | Very High | High | Moderate | Low |
   |---|---|---|---|---|---|
   | Tree every | 8 m | 10 m | 12 m | 16 m | 24 m |
-  | Trees | 32,079 | 76,660 | 132,901 | 146,745 | 167,457 |
+  | Trees | 30,438 | 75,940 | 133,270 | 148,446 | 167,096 |
 
   - Crown: 53 m², the mean of 40,800 trees measured in Madinah (Meta/WRI 1 m canopy height).
   - Trees are not placed on buildings, roads, junction corners or the Haram plaza.
 - **Result:**
-  - 567,663 new trees: 555,849 street trees and 11,814 at sites.
-  - Air about 0.34 °C cooler in High+ areas (130 km²) when the trees are mature. This uses +10.3 % canopy × 0.33 °C per 10 % canopy (WRI).
+  - 567,011 new trees: 555,197 street trees and 11,814 at sites.
+  - Air about 0.33 °C cooler in High+ areas (131 km²) when the trees are mature. This uses +10.1 % canopy × 0.33 °C per 10 % canopy (WRI).
+- **Colours:** Critical is #A50026. Cooling priority and land surface temperature are drawn more opaque so the classes read clearly on the satellite image.
+- **Where people walk** shows every OSM street (brightness = movement) plus the busy corridors, the same streets as Map 02.
 - **Click anywhere** to see the priority class, the four components and the street tree spacing.
 
 ## Map 02: Pedestrian Movement

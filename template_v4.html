@@ -319,7 +319,7 @@ table.plan tr.tot td{color:var(--g);border-top:2px solid var(--g2)}
 const D = /*__DATA__*/null;
 if(innerWidth>900)document.body.classList.add('nopanel');
 const S = D.stats, P = D.plan;
-const CPI_COL={1:'#fde68a',2:'#fbbf24',3:'#f97316',4:'#dc2626',5:'#7f1d1d'};
+const CPI_COL={1:'#fde68a',2:'#fbbf24',3:'#f97316',4:'#dc2626',5:'#a50026'};
 const HEAT_COL={1:'#5b5ea6',2:'#6f94c8',3:'#9ec5e0',4:'#fdbf86',5:'#f6936e',6:'#e35d5c',7:'#b6244f'};
 const HEAT_LBL=h=>`${30+5*h}–${35+5*h} °C`;
 const CPI_LBL={1:'Low',2:'Moderate',3:'High',4:'Very High',5:'Critical'};
@@ -374,23 +374,23 @@ function lookAt(lon,lat){const x=lon*20037508.34/180,y=Math.log(Math.tan((90+lat
 // layer-by-layer analysis
 const STEPS=[
   {k:'heat',n:'1',t:'Land surface temperature',d:'Measured from satellite, 30 m',w:P.weights.heat,sw:'linear-gradient(90deg,#5b5ea6,#9ec5e0,#fdbf86,#e35d5c,#b6244f)'},
-  {k:'sens',n:'2',t:'Places people use',d:'Mosques, schools, bus stops, malls, parks',w:P.weights.places,sw:'linear-gradient(90deg,#a5f3fc,#22d3ee,#0e7490)'},
-  {k:'walk',n:'3',t:'Where people walk',d:'Walking corridors · thicker line = more people',w:P.weights.walking,sw:'linear-gradient(90deg,#ffd166,#ec6a4c 25%,#a3307e 45%,#5b2a86 70%,#2a2350)'},
+  {k:'sens',n:'2',t:'Places people use',d:'Mosques, schools, bus stops, malls, parks, shops',w:P.weights.places,sw:'linear-gradient(90deg,#a5f3fc,#22d3ee,#0e7490)'},
+  {k:'walk',n:'3',t:'Where people walk',d:'Places within a 10-min walk, on every street',w:P.weights.walking,sw:'linear-gradient(90deg,#ffd166,#ec6a4c 25%,#a3307e 45%,#5b2a86 70%,#2a2350)'},
   {k:'shade',n:'4',t:'Missing shade',d:'Little existing tree canopy nearby',w:P.weights.shade,sw:'linear-gradient(90deg,#e7e5e4,#a8a29e,#78716c)'},
-  {k:'prio',n:'=',t:'Cooling priority',d:'All four combined → where trees go first',w:null,sw:'linear-gradient(90deg,#fde68a,#fbbf24,#f97316,#dc2626,#7f1d1d)'}];
+  {k:'prio',n:'=',t:'Cooling priority',d:'All four combined → where trees go first',w:null,sw:'linear-gradient(90deg,#fde68a,#fbbf24,#f97316,#dc2626,#a50026)'}];
 let layerOn='prio';
 function renderSteps(){$('steps').innerHTML=STEPS.map(x=>`<button class="step ${x.k==='prio'?'res':''} ${x.k===layerOn?'on':''}" data-k="${x.k}"><span class="n">${x.n}</span><span><b>${x.t}</b><small>${x.d}</small><div class="sw2" style="background:${x.sw}"></div></span><span class="w">${x.w!=null?x.w+' %':''}</span></button>`).join('');
   $('steps').querySelectorAll('.step').forEach(b=>b.onclick=()=>{layerOn=layerOn===b.dataset.k?null:b.dataset.k;renderSteps();applyLayer()})}
 function applyLayer(){if(!m1Ready)return;
   ['heat','heat-line'].forEach(l=>map1.setLayoutProperty(l,'visibility',layerOn==='heat'?'visible':'none'));
   ['sens','walk','shade','prio','pmi'].forEach(k=>map1.getLayer('ly-'+k)&&map1.setLayoutProperty('ly-'+k,'visibility',(k==='pmi'?layerOn==='walk':(k!=='walk'&&layerOn===k))?'visible':'none'));
-  map1.setLayoutProperty('corr1','visibility',layerOn==='walk'?'visible':'none');
+  map1.setLayoutProperty('corr1','visibility',layerOn==='walk'?'visible':'none');if(map1.getLayer('streets1'))map1.setLayoutProperty('streets1','visibility',layerOn==='walk'?'visible':'none');
   renderLegend1();
   const x=STEPS.find(z=>z.k===layerOn);if(x)toast(x.t+(x.w!=null?` · ${x.w} % of the priority`:' · result'))}
 function renderLegend1(){const x=layerOn;let h='';
   if(x==='heat')h=`<h4>Land surface temperature</h4>${[7,6,5,4,3,2,1].map(k=>`<div class="lg"><span class="sw" style="background:${HEAT_COL[k]}"></span>${HEAT_LBL(k)}</div>`).join('')}`;
   else if(x==='prio')h=`<h4>Cooling priority</h4>${[5,4,3,2,1].map(k=>`<div class="lg"><span class="sw" style="background:${CPI_COL[k]}"></span>${CPI_LBL[k]}</div>`).join('')}`;
-  else if(x){const st=STEPS.find(z=>z.k===x);h=`<h4>${st.t}</h4><div class="ramp" style="background:${st.sw}"></div><div class="rampl"><span>${x==='walk'?'few people':'low'}</span><span>${x==='walk'?'many':'high'}</span></div>`+(x==='walk'?`<div class="lg"><span class="sw l" style="background:#fff7d6"></span>Busy street (width = people)</div><div class="lg"><span class="sw l" style="background:#7dd3fc"></span>Footpath / pedestrian way</div>`:'')}
+  else if(x){const st=STEPS.find(z=>z.k===x);h=`<h4>${st.t}</h4><div class="ramp" style="background:${st.sw}"></div><div class="rampl"><span>${x==='walk'?'few people':'low'}</span><span>${x==='walk'?'many':'high'}</span></div>`+(x==='walk'?`<div class="lg"><span class="sw l" style="background:#ffffff88;height:1px"></span>Street (all of Madinah)</div><div class="lg"><span class="sw l" style="background:#fff7d6"></span>Busy street (width = people)</div><div class="lg"><span class="sw l" style="background:#7dd3fc"></span>Footpath / pedestrian way</div>`:'')}
   const tOn=shadeOpt==='tree'||shadeOpt==='both',cats=Object.entries(CAT).filter(([k])=>cat1On.has(k));
   $('lg1').innerHTML=h+`${h?'<div class="sep"></div>':''}${tOn?`<div class="lg"><span class="sw c" style="background:${TREE}99;border:1px solid #bbf7d0"></span>🌳 Proposed tree (53 m² crown)</div>
   <div class="lg"><span class="sw" style="background:radial-gradient(#f0fdf4,#4ade80 45%,rgba(22,163,74,.2))"></span>🌳 New tree hotspot (zoom in)</div>`:''}${etOn?`<div class="lg"><span class="sw c" style="background:#14532d;border:1px solid #86efac"></span>🌲 Existing tree canopy (${fmt(ET.n)})</div>`:''}
@@ -445,7 +445,7 @@ function applyUmbFilter(){return;const f=['all',['in',['get','e'],['literal',[..
   const c=S.cpi_km2,hk=S.heat_km2||{};
   kpis($('k1'),[
     {v:fmt((hk[6]||0)+(hk[7]||0),0),u:'km²',l:'Land surface above 60 °C',k:'#b6244f'},
-    {v:fmt(c[5]+c[4],0),u:'km²',l:'Highest cooling priority',k:'#7f1d1d'},
+    {v:fmt(c[5]+c[4],0),u:'km²',l:'Highest cooling priority',k:'#a50026'},
     {v:fmt(P.tot_tree),l:'New shade trees',k:'#22c55e'},
     {v:'↓ '+fmt(Math.abs(P.air_dT),2),u:'°C',l:'Cooler air in High+ areas',k:'#38bdf8'}]);
   countUp($('nT'),P.tot_tree);$('mtsub').textContent=`${fmt(P.tot_tree)} new shade trees · up to ${fmt(Math.abs(P.air_dT),2)} °C cooler`;
@@ -541,11 +541,14 @@ function toggle1(k,on){if(!m1Ready)return;const v=on?'visible':'none';
 map1.on('load',()=>{
   ['heat','perim','fp','parks','walk','sites','trees_p'].forEach(k=>map1.addSource(k,{type:'geojson',data:D[k]}));
   const hc=['match',['get','h'],1,HEAT_COL[1],2,HEAT_COL[2],3,HEAT_COL[3],4,HEAT_COL[4],5,HEAT_COL[5],6,HEAT_COL[6],7,HEAT_COL[7],'#000'];
-  map1.addLayer({id:'heat',type:'fill',source:'heat',paint:{'fill-color':hc,'fill-opacity':['interpolate',['linear'],['zoom'],9,0.72,13,0.55,16,0.32],'fill-antialias':false}},'lbl');
+  map1.addLayer({id:'heat',type:'fill',source:'heat',paint:{'fill-color':hc,'fill-opacity':['interpolate',['linear'],['zoom'],9,0.9,13,0.8,16,0.62],'fill-antialias':false}},'lbl');
   map1.addLayer({id:'heat-line',type:'line',source:'heat',minzoom:13,paint:{'line-color':hc,'line-width':0.6,'line-opacity':0.7}},'lbl');
   Object.entries(D.layers).forEach(([k,v])=>{map1.addSource('ly-'+k,{type:'image',url:v.img,coordinates:v.co});
-    map1.addLayer({id:'ly-'+k,type:'raster',source:'ly-'+k,layout:{visibility:'none'},paint:{'raster-opacity':k==='shade'?['interpolate',['linear'],['zoom'],9,1,16,0.95]:['interpolate',['linear'],['zoom'],9,0.85,14,0.7,16,0.45],'raster-resampling':'nearest','raster-fade-duration':0}},'lbl')});
+    map1.addLayer({id:'ly-'+k,type:'raster',source:'ly-'+k,layout:{visibility:'none'},paint:{'raster-opacity':k==='prio'?['interpolate',['linear'],['zoom'],9,0.95,14,0.9,16,0.75]:k==='shade'?['interpolate',['linear'],['zoom'],9,1,16,0.95]:['interpolate',['linear'],['zoom'],9,0.85,14,0.7,16,0.45],'raster-resampling':'nearest','raster-fade-duration':0}},'lbl')});
   map1.addSource('corr1',{type:'geojson',data:D.corr});
+  if(D.streets){const o=D.streets.o,F=D.streets.l.map(r=>{const c=[];for(let i=1;i<r.length;i+=2)c.push([o[0]+r[i]/1e5,o[1]+r[i+1]/1e5]);return{type:'Feature',properties:{p:r[0]},geometry:{type:'LineString',coordinates:c}}});
+    map1.addSource('streets1',{type:'geojson',data:{type:'FeatureCollection',features:F}});
+    map1.addLayer({id:'streets1',type:'line',source:'streets1',layout:{visibility:'none','line-join':'round','line-cap':'round'},paint:{'line-color':'#ffffff','line-opacity':['interpolate',['linear'],['get','p'],0,0.22,60,0.5,100,0.7],'line-width':['interpolate',['linear'],['zoom'],10,0.35,13,0.9,16,2.4]}})}
   map1.addLayer({id:'corr1',type:'line',source:'corr1',layout:{visibility:'none','line-cap':'round'},paint:{'line-color':['match',['get','k'],'ped','#7dd3fc','#fff7d6'],'line-opacity':0.9,'line-width':['interpolate',['linear'],['zoom'],11,['*',['get','p'],1.6],16,['*',['get','p'],6]]}});
   map1.addLayer({id:'parks1',type:'fill',source:'parks',paint:{'fill-color':'#4ade80','fill-opacity':0.35,'fill-outline-color':'#4ade80'}});
   map1.addLayer({id:'walk1',type:'line',source:'walk',layout:{visibility:'none'},paint:{'line-color':'#5eead4','line-width':['interpolate',['linear'],['zoom'],11,0.7,17,3]}});
