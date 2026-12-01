@@ -152,7 +152,7 @@ body.nopanel aside{transform:translateX(-100%)}body.nopanel .map{left:0}body.nop
 
 /* ===== v4 layer steps ===== */
 .toast{top:138px!important;background:#fff!important;color:#1f2a1f;border-color:#2e7d32!important}
-.mopt3{top:62px!important}.mopt4{top:110px!important}
+.mopt3{top:14px!important}.mopt4{top:62px!important}
 .onoff button.on[data-t=etree]{background:#e3efe1;border-color:#14532d;color:#14532d}.onoff button.on[data-t=etree] i{background:#14532d;color:#fff}
 .steps{display:flex;flex-direction:column;gap:6px}
 .step{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;cursor:pointer;text-align:left;color:var(--tx);font:inherit}
@@ -246,12 +246,12 @@ table.plan tr.tot td{color:var(--g);border-top:2px solid var(--g2)}
       <li>Built on the <b>land surface temperature</b> map of Madinah</li>
       <li><b>Click</b> any spot to see why it is a priority</li>
     </ul>
-    <div class="onoff" id="optTop"><button data-t="tree" class="on">🌳 New trees <i>ON</i></button><button data-t="etree">🌲 Existing trees <i>OFF</i></button></div>
+    <div class="onoff" id="optTop"><button data-t="tree" style="display:none">🌳 New trees <i>OFF</i></button><button data-t="etree">🌲 Existing trees <i>OFF</i></button></div>
     <button class="btn" id="boff1b" style="margin:4px 0 10px">⊘ All layers off</button>
     <div class="kpis" id="k1"></div>
     <h3>Layer by layer</h3>
     <div class="steps" id="steps"></div>
-    <h3>Tree plan</h3>
+    <div style="display:none"><h3>Tree plan</h3>
     <div class="card">
       <div class="big2">
         <b id="nU" style="display:none">0</b>
@@ -261,7 +261,7 @@ table.plan tr.tot td{color:var(--g);border-top:2px solid var(--g2)}
       <table class="plan" id="ptab"></table>
     </div>
     <h3>Expected cooling effect</h3>
-    <div class="card method" id="eff"></div>
+    <div class="card method" id="eff"></div></div>
     <h3>More layers</h3>
     <div class="chips" id="cat1"></div>
     <div class="toggles" style="margin-top:10px" id="t1"></div>
@@ -276,7 +276,7 @@ table.plan tr.tot td{color:var(--g);border-top:2px solid var(--g2)}
   <div class="map" id="map1"></div>
   <div class="mtitle"><b>❄ Madinah Cooling Map</b><span id="mtsub"></span></div>
   <button class="ptog" title="Hide / show panel">◀</button>
-  <div class="seg mopt" id="opt2"><button data-o="tree" class="on">🌳 New trees</button><button data-o="none">Off</button></div>
+  <div class="seg mopt" id="opt2" style="display:none"><button data-o="tree" class="on">🌳 New trees</button><button data-o="none">Off</button></div>
   <div class="seg mopt mopt3" id="opt3"><button data-e="1">🌲 Existing trees</button></div>
   <div class="seg mopt mopt4" id="opt4"><button id="boff1">⊘ All layers off</button></div>
   <div class="legend" id="lg1"></div>
@@ -325,7 +325,7 @@ const HEAT_LBL=h=>`${30+5*h}–${35+5*h} °C`;
 const CPI_LBL={1:'Low',2:'Moderate',3:'High',4:'Very High',5:'Critical'};
 const PMI_COL={1:'#ffd166',2:'#ec6a4c',3:'#a3307e',4:'#5b2a86',5:'#2a2350'};
 const PMI_LBL={1:'Very Low',2:'Low',3:'Medium',4:'High',5:'Very High'};
-const CAT={Mosque:{c:'#2dd4bf',l:'Mosques'},School:{c:'#a78bfa',l:'Schools'},Bus:{c:'#38bdf8',l:'Bus stations / stops'},Mall:{c:'#f472b6',l:'Shopping malls'},Park:{c:'#4ade80',l:'Parks / playgrounds'}};
+const CAT={Mosque:{c:'#2dd4bf',l:'Mosques'},School:{c:'#a78bfa',l:'Schools'},Bus:{c:'#38bdf8',l:'Bus / rail stations & stops'},Mall:{c:'#f472b6',l:'Shopping malls'},Park:{c:'#4ade80',l:'Parks / playgrounds'},Shop:{c:'#fbbf24',l:'Shops, hotels & services'}};
 const ORIG={h:{l:'Masjid an‑Nabawi',k:'haram'},b:{l:'Bus stations',k:'bus'},m:{l:'Mosques',k:'mosque'},s:{l:'Schools',k:'school'},l:{l:'Malls',k:'mall'}};
 const UMB='#67e8f9', TREE='#22c55e', SPEED_MS=D.walk_speed;
 const fmt=(n,d=0)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
@@ -377,7 +377,7 @@ const STEPS=[
   {k:'sens',n:'2',t:'Places people use',d:'Mosques, schools, bus stops, malls, parks, shops',w:P.weights.places,sw:'linear-gradient(90deg,#a5f3fc,#22d3ee,#0e7490)'},
   {k:'walk',n:'3',t:'Where people walk',d:'Places within a 10-min walk, on every street',w:P.weights.walking,sw:'linear-gradient(90deg,#ffd166,#ec6a4c 25%,#a3307e 45%,#5b2a86 70%,#2a2350)'},
   {k:'shade',n:'4',t:'Missing shade',d:'Little existing tree canopy nearby',w:P.weights.shade,sw:'linear-gradient(90deg,#e7e5e4,#a8a29e,#78716c)'},
-  {k:'prio',n:'=',t:'Cooling priority',d:'All four combined → where trees go first',w:null,sw:'linear-gradient(90deg,#fde68a,#fbbf24,#f97316,#dc2626,#a50026)'}];
+  {k:'prio',n:'=',t:'Cooling priority',d:'All four combined → where cooling is needed first',w:null,sw:'linear-gradient(90deg,#fde68a,#fbbf24,#f97316,#dc2626,#a50026)'}];
 let layerOn='prio';
 function renderSteps(){$('steps').innerHTML=STEPS.map(x=>`<button class="step ${x.k==='prio'?'res':''} ${x.k===layerOn?'on':''}" data-k="${x.k}"><span class="n">${x.n}</span><span><b>${x.t}</b><small>${x.d}</small><div class="sw2" style="background:${x.sw}"></div></span><span class="w">${x.w!=null?x.w+' %':''}</span></button>`).join('');
   $('steps').querySelectorAll('.step').forEach(b=>b.onclick=()=>{layerOn=layerOn===b.dataset.k?null:b.dataset.k;renderSteps();applyLayer()})}
@@ -390,7 +390,7 @@ function applyLayer(){if(!m1Ready)return;
 function renderLegend1(){const x=layerOn;let h='';
   if(x==='heat')h=`<h4>Land surface temperature</h4>${[7,6,5,4,3,2,1].map(k=>`<div class="lg"><span class="sw" style="background:${HEAT_COL[k]}"></span>${HEAT_LBL(k)}</div>`).join('')}`;
   else if(x==='prio')h=`<h4>Cooling priority</h4>${[5,4,3,2,1].map(k=>`<div class="lg"><span class="sw" style="background:${CPI_COL[k]}"></span>${CPI_LBL[k]}</div>`).join('')}`;
-  else if(x){const st=STEPS.find(z=>z.k===x);h=`<h4>${st.t}</h4><div class="ramp" style="background:${st.sw}"></div><div class="rampl"><span>${x==='walk'?'few people':'low'}</span><span>${x==='walk'?'many':'high'}</span></div>`+(x==='walk'?`<div class="lg"><span class="sw l" style="background:#ffffff88;height:1px"></span>Street (all of Madinah)</div><div class="lg"><span class="sw l" style="background:#fff7d6"></span>Busy street (width = people)</div><div class="lg"><span class="sw l" style="background:#7dd3fc"></span>Footpath / pedestrian way</div>`:'')}
+  else if(x){const st=STEPS.find(z=>z.k===x);h=`<h4>${st.t}</h4><div class="ramp" style="background:${st.sw}"></div><div class="rampl"><span>${x==='walk'?'few people':'low'}</span><span>${x==='walk'?'many':'high'}</span></div>`+(x==='walk'?`<div class="lg"><span class="sw l" style="background:#ffffff88;height:1px"></span>Street (all of Madinah)</div><div class="lg"><span class="sw l" style="background:#fff7d6"></span>Busy street</div><div class="lg"><span class="sw l" style="background:#7dd3fc"></span>Footpath / pedestrian way</div>`:'')}
   const tOn=shadeOpt==='tree'||shadeOpt==='both',cats=Object.entries(CAT).filter(([k])=>cat1On.has(k));
   $('lg1').innerHTML=h+`${h?'<div class="sep"></div>':''}${tOn?`<div class="lg"><span class="sw c" style="background:${TREE}99;border:1px solid #bbf7d0"></span>🌳 Proposed tree (53 m² crown)</div>
   <div class="lg"><span class="sw" style="background:radial-gradient(#f0fdf4,#4ade80 45%,rgba(22,163,74,.2))"></span>🌳 New tree hotspot (zoom in)</div>`:''}${etOn?`<div class="lg"><span class="sw c" style="background:#14532d;border:1px solid #86efac"></span>🌲 Existing tree canopy (${fmt(ET.n)})</div>`:''}
@@ -446,9 +446,8 @@ function applyUmbFilter(){return;const f=['all',['in',['get','e'],['literal',[..
   kpis($('k1'),[
     {v:fmt((hk[6]||0)+(hk[7]||0),0),u:'km²',l:'Land surface above 60 °C',k:'#b6244f'},
     {v:fmt(c[5]+c[4],0),u:'km²',l:'Highest cooling priority',k:'#a50026'},
-    {v:fmt(P.tot_tree),l:'New shade trees',k:'#22c55e'},
-    {v:'↓ '+fmt(Math.abs(P.air_dT),2),u:'°C',l:'Cooler air in High+ areas',k:'#38bdf8'}]);
-  countUp($('nT'),P.tot_tree);$('mtsub').textContent=`${fmt(P.tot_tree)} new shade trees · up to ${fmt(Math.abs(P.air_dT),2)} °C cooler`;
+]);
+  countUp($('nT'),P.tot_tree);$('mtsub').textContent='Where cooling is needed first';
   $('nTs').textContent=`${fmt(P.site_tree)} at sites + ${fmt(P.street.n)} street`;
   const TI=P.tiers||{},TL={5:'Critical',4:'Very High',3:'High',2:'Moderate',1:'Low',0:'Outside heat map'};
   let tn=0,tk=0;
@@ -466,7 +465,7 @@ function applyUmbFilter(){return;const f=['all',['in',['get','e'],['literal',[..
   $('t1').innerHTML=T.map(([k,l,on])=>`<label class="tg"><input type="checkbox" data-k="${k}" ${on?'checked':''}>${l}</label>`).join('');
   $('q1').oninput=()=>renderTop();
   $('t1').querySelectorAll('input').forEach(i=>i.onchange=()=>toggle1(i.dataset.k,i.checked));
-  const tabs=[['all','All'],['Mosque','Mosques'],['School','Schools'],['Bus','Bus'],['Mall','Malls'],['Park','Parks']];
+  const tabs=[['all','All'],['Mosque','Mosques'],['School','Schools'],['Bus','Bus'],['Mall','Malls'],['Park','Parks'],['Shop','Shops']];
   $('st1').innerHTML=tabs.map(([k,l])=>`<button data-k="${k}" class="${k==='all'?'on':''}">${l}</button>`).join('');
   $('st1').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('st1').querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');topCat=b.dataset.k;renderTop()});
   renderTop();
@@ -475,9 +474,7 @@ function applyUmbFilter(){return;const f=['all',['in',['get','e'],['literal',[..
     <tr><td>Land surface temperature</td><td>Satellite map of Madinah (30 m)</td></tr>
     <tr><td>Priority ${W.heat} / ${W.places} / ${W.walking} / ${W.shade}</td><td>Heat first, then where people stay, walk, and lack shade (planning weights)</td></tr>
     <tr><td>Existing trees ${fmt((P.existing||{}).n||0)}</td><td>Meta/WRI 1 m tree height map (young and small trees are under‑counted)</td></tr>
-    <tr><td>Tree size 53 m²</td><td>Average of 40,800 real trees in Madinah</td></tr>
-    <tr><td>Tree every 8–24 m</td><td>More trees where priority is higher</td></tr>
-    <tr><td>−0.33 °C per +10 % trees</td><td>WRI research</td></tr></table>`;
+</table>`;
   $('m1').innerHTML=`<div class="formula">CPI = 40% Sensitive uses + 35% Pedestrian movement + 25% Shade deficit</div>
    <ul class="pts" style="margin:0"><li><b>Sensitive uses</b>: 300 m kernel · Haram 10, mosque/school 3, bus/mall 2.5, park 1.5</li>
    <li><b>Shade deficit</b> = 1 − green cover (OSM)</li><li><b>Classes</b>: Critical top 5 % · VH 85–95 % · High 65–85 %</li>
@@ -499,10 +496,7 @@ function priorityCard(p){const TI=(P.tiers||{})[p.c]||{},pct=Math.round(100*LK.r
   const row=(l,v)=>`<div style="display:flex;justify-content:space-between;margin-top:3px"><span>${l}</span><b>${v}</b></div>`;
   return`<h5>Cooling priority: <span style="color:${CPI_COL[p.c]}">${CPI_LBL[p.c]}</span></h5>
    <div class="s">Land surface temperature: <b style="color:${HEAT_COL[p.h]}">${HEAT_LBL(p.h)}</b></div><div class="s">More urgent than <b>${Math.min(99,pct)} %</b></div>
-   ${bar('Land surface temp.',(p.h-1)/6,HEAT_COL[p.h])}${bar('Places people use',p.s,'#22d3ee')}${bar('People walking here',p.w,'#ec6a4c')}${bar('Missing shade',p.d,'#a8a29e')}
-   <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12px"><b>🌳 Tree plan here</b>
-   ${row('Tree every',fmt(TI.sp||24,0)+' m, both sides of the street')}${row('Footpath in shade (mature trees)',fmt(100*P.tree_sp/(TI.sp||24),0)+' %')}
-   ${row('Air cooler ('+CPI_LBL[p.c]+' areas)',fmt(Math.abs(TI.dT||0),2)+' °C')}</div>`}
+   ${bar('Land surface temp.',(p.h-1)/6,HEAT_COL[p.h])}${bar('Places people use',p.s,'#22d3ee')}${bar('People walking here',p.w,'#ec6a4c')}${bar('Missing shade',p.d,'#a8a29e')}`}
 function renderTop(){
   const q=($('q1').value||'').trim().toLowerCase();
   const arr=q?D.sites.features.map(f=>({...f.properties,lon:f.geometry.coordinates[0],lat:f.geometry.coordinates[1]})).filter(s=>(topCat==='all'||s.cat===topCat)&&((s.name||'').toLowerCase().includes(q)||CAT[s.cat].l.toLowerCase().includes(q))).sort((a,b)=>b.score-a.score).slice(0,40):(D.top[topCat]||[]);
@@ -518,9 +512,9 @@ function sitePopup(p,ll){
   document.querySelectorAll('.maplibregl-popup').forEach(x=>x.remove());
   const ps=P.site&&P.site[p.id],pl=ps?{umbrellas:ps[0],trees:ps[1],suit_m2:ps[2],note:ps[3]}:null;
   new maplibregl.Popup({maxWidth:'310px'}).setLngLat(ll).setHTML(`<div class="pp"><h5 class="${isAr(p.name)?'ar':''}" dir="auto">${esc(p.name||'Unnamed '+p.cat.toLowerCase())}</h5>
-   <div class="s">${CAT[p.cat].l} · cooling priority <b style="color:${CPI_COL[p.c]}">${CPI_LBL[p.c]}</b></div>
+   <div class="s">${CAT[p.cat].l} · cooling priority <b style="color:${CPI_COL[p.c]}">${CPI_LBL[p.c]}</b></div><div class="s">${p.t?esc(p.t)+' · ':''}Source: ${p.src||'OpenStreetMap'}</div>
    ${p.h?`<div class="s">Land surface <b style="color:${HEAT_COL[p.h]}">${HEAT_LBL(p.h)}</b></div>${bar('Land surface temp.',(p.h-1)/6,HEAT_COL[p.h])}`:''}${bar('Places people use',p.s,'#22d3ee')}${bar('People walking',p.p,'#f59e0b')}${bar('Missing shade',p.sh,'#a8a29e')}
-   ${pl?`<div class="act"><span>🌳 <b>${pl.trees}</b> trees at this site</span></div>${pl.note&&!/umbrella/i.test(pl.note)?`<div class="s" style="margin-top:6px">${esc(pl.note)}</div>`:''}`:''}
+   
    </div>`).addTo(map1);
 }
 function applyCat1(){if(!m1Ready)return;const f=['in',['get','cat'],['literal',[...cat1On]]];
@@ -532,7 +526,7 @@ function syncShadeUI(){const u=shadeOpt==='umb'||shadeOpt==='both',t=shadeOpt===
   $('optTop').querySelectorAll('button[data-t=tree]').forEach(x=>{const on=t;x.classList.toggle('on',on);x.querySelector('i').textContent=on?'ON':'OFF'})}
 function applyShade(){if(!m1Ready)return;const u=shadeOpt==='umb'||shadeOpt==='both',t=shadeOpt==='tree'||shadeOpt==='both';
   ['tree','stree','streeheat'].forEach(l=>map1.setLayoutProperty(l,'visibility',t?'visible':'none'));renderLegend1();
-  toast(shadeOpt==='none'?'Trees hidden':`${t?'🌳 '+fmt(P.tot_tree)+' trees':''}${map1.getZoom()<13.5?' · zoom in for exact spots':''}`)}
+  if(shadeOpt!=='none')toast(`${t?'🌳 '+fmt(P.tot_tree)+' trees':''}${map1.getZoom()<13.5?' · zoom in for exact spots':''}`)}
 function allOff1(){layerOn=null;renderSteps();applyLayer();shadeOpt='none';syncShadeUI();applyShade();etOn=false;applyET();cat1On.clear();$('cat1').querySelectorAll('.chip').forEach(c=>c.classList.add('off'));applyCat1();$('t1').querySelectorAll('input').forEach(i=>{i.checked=false;toggle1(i.dataset.k,false)});document.querySelectorAll('.maplibregl-popup').forEach(x=>x.remove());renderLegend1();toast('All layers off')}
 $('boff1').onclick=allOff1;$('boff1b').onclick=allOff1;
 function toggle1(k,on){if(!m1Ready)return;const v=on?'visible':'none';
@@ -584,9 +578,8 @@ renderLegend1();
 
 // ===================== MAP 2 =====================
 // all destinations: OSM sites + Overture places (movement_v5.py)
-const SHOP_C='#fbbf24';
-const SITES_ALL={type:'FeatureCollection',features:D.sites.features.map(f=>({type:'Feature',properties:{cat:f.properties.cat,name:f.properties.name||'',src:'OpenStreetMap'},geometry:f.geometry}))};
-if(D.places_v5)Object.entries(D.places_v5).forEach(([k,a])=>a.forEach(r=>SITES_ALL.features.push({type:'Feature',properties:{cat:k,name:r[2],t:r[3].replace(/_/g,' '),src:'Overture Maps'},geometry:{type:'Point',coordinates:[r[0],r[1]]}})));
+const SHOP_C=CAT.Shop.c;
+const SITES_ALL={type:'FeatureCollection',features:D.sites.features.map(f=>({type:'Feature',properties:{cat:f.properties.cat,name:f.properties.name||'',t:f.properties.t||'',src:f.properties.src||'OpenStreetMap'},geometry:f.geometry}))};
 // movement rank grid (90 m, lon/lat): 0 = no movement, 1..255 = rank
 const MG=D.mgrid?(()=>{const b=atob(D.mgrid.v),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return{...D.mgrid,u}})():null;
 function mvAt(lon,lat){if(!MG)return 0;const c=Math.floor((lon-MG.x0)/MG.dx),r=Math.floor((MG.y1-lat)/MG.dy);if(c<0||r<0||c>=MG.w||r>=MG.h)return 0;const v=MG.u[r*MG.w+c];return v?(v-1)/254:0}
@@ -647,7 +640,7 @@ function initMap2(){if(map2)return;map2=mkMap('map2');
       if(routeMode){routeClick(e.lngLat);return}
       if(coolMode){coolClick(e.lngLat);return}
       if(show.sites2){const on={Mosque:show.sM,Bus:show.sB,Mall:show.sL,Shop:show.sS};let best=null,bd=14;for(const f of SITES_ALL.features){if(!on[f.properties.cat])continue;const q=map2.project(f.geometry.coordinates),dd=Math.hypot(q.x-e.point.x,q.y-e.point.y);if(dd<bd){bd=dd;best=f}}if(best){const k=best.properties.cat,nm={Mosque:'Mosque',Bus:'Bus / rail station or stop',Mall:'Shopping mall',Shop:best.properties.t||'Shop / service'}[k];new maplibregl.Popup({maxWidth:'260px'}).setLngLat(best.geometry.coordinates).setHTML(`<div class="pp"><h5>${PI[k]} ${best.properties.name||nm}</h5><div class="s" style="color:${(CAT[k]||{c:SHOP_C}).c}">${nm}</div><div class="s">Source: ${best.properties.src}</div></div>`).addTo(map2);return}}const mv=mvAt(e.lngLat.lng,e.lngLat.lat),mc=mvCls(mv),nb=nearby(e.lngLat.lng,e.lngLat.lat,800),
-        NL=[['Mosque','🕌','mosque'],['School','🏫','school'],['Bus','🚌','bus / rail stop'],['Mall','🛍','mall'],['Park','🌳','park'],['Shop','🛒','shop / food / service']],
+        NL=[['Mosque','🕌','mosque'],['School','🏫','school'],['Bus','🚌','bus / rail stop'],['Mall','🛍','mall'],['Park','🌳','park'],['Shop','🛒','shop / hotel / service']],
         lst=NL.filter(([k])=>nb[k]).map(([k,i,l])=>`<div style="display:flex;justify-content:space-between"><span>${i} ${l}${nb[k]>1&&!l.includes('/')?'s':''}</span><b>${nb[k]}</b></div>`).join('');
       new maplibregl.Popup({maxWidth:'300px'}).setLngLat(e.lngLat).setHTML(`<div class="pp">${mc?`<h5>Pedestrian movement: <span style="color:${PMI_COL[mc]}">${PMI_LBL[mc]}</span></h5><div class="s">Busier than ${Math.round(mv*100)} % of the places with movement</div>`:'<h5>No pedestrian movement</h5><div class="s">No mosque, school, bus stop, mall, park or shop within a 10-minute walk</div>'}
         ${lst?`<div style="margin-top:8px;font-size:12px"><b>Within a 10-minute walk (800 m)</b>${lst}</div>`:''}</div>`).addTo(map2)});
@@ -661,7 +654,7 @@ function initMap2(){if(map2)return;map2=mkMap('map2');
   $('orig').innerHTML=Object.entries(ORIG).map(([k,v])=>`<button data-k="${k}" class="${k===origin?'on':''}">${v.l}</button>`).join('');
   $('orig').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('orig').querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');setOrigin(b.dataset.k);startPlay()});
   distRows($('d2'),[5,4,3,2,1].map(k=>({l:PMI_LBL[k],c:PMI_COL[k],v:S.pmi_counts[k],t:fmt(S.pmi_counts[k]*S.hex_km2,1)+' km²'})),Math.max(...Object.values(S.pmi_counts)));
-  const T2=[['pmi','Pedestrian movement (colour)'],['ctrips',`People walking across the city`],['trips','Pedestrians walking to the Haram'],['str','All streets of Madinah'],['corr','Busy street corridors'],['sM','Mosques'],['sB','Bus / rail stations & stops'],['sL','Shopping malls'],['sS','Shops, food & services']];
+  const T2=[['pmi','Pedestrian movement (colour)'],['ctrips',`People walking across the city`],['trips','Pedestrians walking to the Haram'],['str','All streets of Madinah'],['corr','Busy street corridors'],['sM','Mosques'],['sB','Bus / rail stations & stops'],['sL','Shopping malls'],['sS','Shops, hotels & services']];
   $('t2').innerHTML=T2.map(([k,l])=>`<label class="tg"><input type="checkbox" data-k="${k}" ${show[k]?'checked':''}>${l}</label>`).join('');
   $('t2').querySelectorAll('input').forEach(i=>i.onchange=()=>{show[i.dataset.k]=i.checked;applyShow2()});
   const pc=D.pc;
@@ -689,7 +682,7 @@ function applyShow2(){if(!m2Ready)return;const vis=(l,on)=>map2.setLayoutPropert
 function renderLegend2(){$('lg2').innerHTML=`<h4>Pedestrian movement</h4><div class="ramp" style="background:linear-gradient(90deg,#ffd166,#ec6a4c 25%,#a3307e 45%,#5b2a86 70%,#2a2350)"></div><div class="rampl"><span>Very low</span><span>Medium</span><span>Very high</span></div><div class="sep"></div>
   ${show.str?`<div class="lg"><span class="sw l" style="background:#ffffff88;height:1px"></span>Street (all of Madinah)</div>`:''}${show.corr?`<div class="lg"><span class="sw l" style="background:#fff"></span>Busy street corridor</div><div class="lg"><span class="sw l" style="background:#7dd3fc"></span>Footpath / pedestrian way</div>`:''}
   ${show.trips?`<div class="lg"><span class="sw c" style="background:#fff7d6;box-shadow:0 0 6px #ffd166"></span>Pedestrian walking to the Haram</div>`:''}${show.ctrips?`<div class="lg"><span class="sw c" style="background:#cffafe;box-shadow:0 0 6px #67e8f9"></span>Pedestrian walking in the city</div>`:''}
-  ${show.sites2?`<div class="sep"></div>`:''}${show.sM?`<div class="lg"><span class="sw c" style="background:${CAT.Mosque.c};border:1.5px solid #fff"></span>Mosque</div>`:''}${show.sB?`<div class="lg"><span class="sw c" style="background:${CAT.Bus.c};border:1.5px solid #fff"></span>Bus / rail station &amp; stop</div>`:''}${show.sL?`<div class="lg"><span class="sw c" style="background:${CAT.Mall.c};border:1.5px solid #fff"></span>Shopping mall</div>`:''}${show.sS?`<div class="lg"><span class="sw c" style="background:${SHOP_C};border:1.5px solid #fff"></span>Shop, food &amp; service</div>`:''}`}
+  ${show.sites2?`<div class="sep"></div>`:''}${show.sM?`<div class="lg"><span class="sw c" style="background:${CAT.Mosque.c};border:1.5px solid #fff"></span>Mosque</div>`:''}${show.sB?`<div class="lg"><span class="sw c" style="background:${CAT.Bus.c};border:1.5px solid #fff"></span>Bus / rail station &amp; stop</div>`:''}${show.sL?`<div class="lg"><span class="sw c" style="background:${CAT.Mall.c};border:1.5px solid #fff"></span>Shopping mall</div>`:''}${show.sS?`<div class="lg"><span class="sw c" style="background:${SHOP_C};border:1.5px solid #fff"></span>Shop, hotel &amp; service</div>`:''}`}
 renderLegend2();
 
 function addPedIcons(m){[0,1].forEach(g=>{const W=40,H=60,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
@@ -936,7 +929,7 @@ $('bpng').onclick=()=>{const m=cur==='v1'?map1:map2;if(!m)return;
   m.once('render',()=>{const src=m.getCanvas(),W=src.width,H=src.height,r=W/src.clientWidth;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(src,0,0);
     g.fillStyle='rgba(11,16,22,.88)';g.fillRect(0,0,W,70*r);g.fillStyle='#e8eef5';g.font=`800 ${22*r}px Inter`;g.fillText(cur==='v1'?'Madinah · Priority Areas for Cooling':'Madinah · Major Pedestrian Movement Patterns',18*r,32*r);
     g.fillStyle='#8d9bb0';g.font=`500 ${13*r}px Inter`;g.fillText('Land surface temperature · OpenStreetMap · Meta/WRI tree canopy · '+S.generated,18*r,54*r);
-    const items=cur==='v1'?(layerOn==='prio'?[5,4,3,2,1].map(k=>[CPI_COL[k],CPI_LBL[k]]):[7,6,5,4,3,2,1].map(k=>[HEAT_COL[k],HEAT_LBL(k)])).concat([[TREE,'Shade tree']]):[5,4,3,2].map(k=>[PMI_COL[k],'PMI '+PMI_LBL[k]]).concat([['#ffffff','Corridor'],['#ffd166','Walk to Haram']]);
+    const items=cur==='v1'?(layerOn==='prio'?[5,4,3,2,1].map(k=>[CPI_COL[k],CPI_LBL[k]]):[7,6,5,4,3,2,1].map(k=>[HEAT_COL[k],HEAT_LBL(k)])):[5,4,3,2].map(k=>[PMI_COL[k],'PMI '+PMI_LBL[k]]).concat([['#ffffff','Corridor'],['#ffd166','Walk to Haram']]);
     const lh=22*r,bw=230*r,bh=(items.length+1)*lh+10*r,x0=W-bw-16*r,y0=H-bh-40*r;g.fillStyle='rgba(17,24,33,.92)';g.fillRect(x0,y0,bw,bh);
     g.fillStyle='#e8eef5';g.font=`700 ${13*r}px Inter`;g.fillText(cur==='v1'?(layerOn==='prio'?'Cooling Priority':'Land surface temperature'):'Pedestrian Movement',x0+12*r,y0+20*r);
     items.forEach(([col,l],i)=>{g.fillStyle=col;g.fillRect(x0+12*r,y0+(i+1)*lh+8*r,16*r,11*r);g.fillStyle='#d5dde8';g.font=`500 ${12*r}px Inter`;g.fillText(l,x0+36*r,y0+(i+1)*lh+18*r)});

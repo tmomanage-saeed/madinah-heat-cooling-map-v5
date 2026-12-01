@@ -122,8 +122,8 @@ for fc, w in SENS_W.items():
 for f in gds.GetLayerByName("Parks"):
     p = f.GetGeometryRef().PointOnSurface(); r, c = px(p.GetX(), p.GetY()); pts[r, c] += PARK_W
 # v5: the same Overture Maps places as the movement surface (movement_v5.py), same weights:
-# extra mosques 3, malls 2.5, public transport 2.5, shops / food / services 1
-OV_W = {"Mosque": 3.0, "Mall": 2.5, "Bus": 2.5, "Shop": 1.0}
+# extra mosques and schools 3, parks 1.5, malls 2.5, public transport 2.5, shops / hotels / services 1
+OV_W = {"Mosque": 3.0, "School": 3.0, "Park": 1.5, "Mall": 2.5, "Bus": 2.5, "Shop": 1.0}
 _mv = json.load(open(os.path.join(HERE, "movement_v5.json"), encoding="utf-8"))["extra"]
 for k_, lst_ in _mv.items():
     for lon_, lat_, *_ in lst_:
@@ -425,11 +425,30 @@ st["cpi_counts"] = {str(c): int((C == c).sum()) for c in range(1, 6)}
 st["cpi_breaks"] = [round(float(b), 3) for b in brk]
 st["heat_km2"] = {str(int(k)): round(float(((heat == k) & mask).sum() * PIX * PIX / 1e6), 1) for k in range(1, 8)}
 st["generated"] = datetime.date.today().isoformat()
+# v5: the places list = OSM sites + the same Overture places used in the analysis (movement_v5.py), inside the heat map
+for f in d["sites"]["features"]: f["properties"]["src"] = "OpenStreetMap"
+for k_, lst_ in _mv.items():
+    for lon_, lat_, nm_, cat_ in lst_:
+        x_, y_, _ = to_utm.TransformPoint(lon_, lat_); r_, c_ = px(x_, y_)
+        if not inside[r_, c_]: continue
+        d["sites"]["features"].append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [lon_, lat_]},
+            "properties": {"cat": k_, "name": nm_, "t": cat_.replace("_", " "), "src": "Overture Maps", "id": len(d["sites"]["features"])}})
 # site tiers from the new priority at the site location
 for f in d["sites"]["features"]:
     lon, lat = f["geometry"]["coordinates"]; x, y, _ = to_utm.TransformPoint(lon, lat); r_, c_ = px(x, y)
     pr = f["properties"]; pr["c"] = int(C[r_, c_]) or 1; pr["h"] = int(heat[r_, c_])
     pr["v"] = round(float(P[r_, c_]), 3); pr["s"] = round(float(S[r_, c_]), 2); pr["p"] = round(float(Wk[r_, c_]), 2); pr["sh"] = round(float(D[r_, c_]), 2)
+    pr["score"] = round(pr["v"] * 100, 1)       # v5: score = this map's priority at the site (was the v3 CPI score)
+# top 40 lists and counts per category from the merged places
+_F = d["sites"]["features"]
+def _top(sel):
+    s_ = sorted((f for f in _F if sel(f["properties"])), key=lambda f: -f["properties"]["score"])[:40]
+    return [{"id": f["properties"]["id"], "name": f["properties"]["name"], "cat": f["properties"]["cat"], "score": f["properties"]["score"],
+             "c": f["properties"]["c"], "lon": f["geometry"]["coordinates"][0], "lat": f["geometry"]["coordinates"][1]} for f in s_]
+d["top"] = {"all": _top(lambda p: True), **{k: _top(lambda p, k=k: p["cat"] == k) for k in ("Mosque", "School", "Bus", "Mall", "Park", "Shop")}}
+st["cats"] = {k: {"n": sum(f["properties"]["cat"] == k for f in _F), "hi": sum(f["properties"]["cat"] == k and f["properties"]["c"] >= 4 for f in _F)}
+              for k in ("Mosque", "School", "Bus", "Mall", "Park", "Shop")}
+log(f"Places list: {len(_F)} ({', '.join(f'{k} {v[chr(110)]}' for k, v in st['cats'].items())})")
 json.dump(d, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 log(f"{OUT}  {os.path.getsize(OUT) / 1e6:.1f} MB")
 # GIS copies for ArcGIS Pro

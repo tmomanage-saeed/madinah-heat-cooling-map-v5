@@ -9,7 +9,8 @@
 #     Masjid an-Nabawi 10  -> the same weights as "Places people use" in Map 01.
 #   - Overture Maps places, release 2026-11-18.0 (overture/places_madinah_2026-11-18.csv), confidence >= 0.4, not closed:
 #       mosques 3 (if no OSM mosque within 40 m), malls / department stores 2.5 (none within 80 m),
-#       public transport 2.5, shops / food / health / banks / hotels / education / government 1.0.
+#       schools (elementary, high, pre, specialty; none within 60 m) 3, parks / playgrounds / gardens (none within 100 m) 1.5,
+#       public transport 2.5, shops / hotels / food / health / banks / colleges / government / visitor places 1.0.
 #     Car-only, industrial, office-only and natural features are left out (list SKIP below).
 #  Walking distance
 #   - each destination spreads over 800 m (a 10-minute walk at 1.1 m/s, rounded) with the same quartic kernel as Map 01;
@@ -35,6 +36,8 @@ PARK_W, NABAWI_W, SHOP_W = 1.5, 10.0, 1.0
 OV_MOSQUE = {"muslim_place_of_worship"}
 OV_MALL = {"shopping_mall", "department_store", "superstore", "warehouse_club_store"}
 OV_TRANSIT = {"public_transit_facility_or_service", "train_station", "taxi_or_ride_share_service"}
+OV_SCHOOL = {"elementary_school", "high_school", "preschool", "specialty_school"}
+OV_PARK = {"park", "playground", "garden"}
 SKIP = {"", "gas_station", "fueling_station", "home_service", "real_estate_service", "professional_service",
         "corporate_or_business_office", "auto_dealer", "automotive_service", "vehicle_dealer", "vehicle_parts_store",
         "airport", "air_transport_facility_or_service", "mountain", "farm", "river", "beach", "bridge",
@@ -69,7 +72,7 @@ def kern(r):
     return np.where(d2 < 1, (1 - d2) ** 2, 0)
 
 # ---- destinations ----
-pts = np.zeros((NY, NX), np.float32); osm = {"Mosques": [], "Shopping_Malls": []}; n_osm = 0
+pts = np.zeros((NY, NX), np.float32); osm = {"Mosques": [], "Shopping_Malls": [], "Schools": [], "Parks": []}; n_osm = 0
 for fc, w in W_OSM.items():
     for f in gds.GetLayerByName(fc):
         g = f.GetGeometryRef(); nm = f.GetField("name") or ""
@@ -77,9 +80,9 @@ for fc, w in W_OSM.items():
         r, c = px(g.GetX(), g.GetY()); pts[r, c] += ww; n_osm += 1
         if fc in osm: osm[fc].append((g.GetX(), g.GetY()))
 for f in gds.GetLayerByName("Parks"):
-    p = f.GetGeometryRef().PointOnSurface(); r, c = px(p.GetX(), p.GetY()); pts[r, c] += PARK_W; n_osm += 1
+    p = f.GetGeometryRef().PointOnSurface(); r, c = px(p.GetX(), p.GetY()); pts[r, c] += PARK_W; n_osm += 1; osm["Parks"].append((p.GetX(), p.GetY()))
 near = lambda lst, x, y, d: any((a - x) ** 2 + (b - y) ** 2 < d * d for a, b in lst)
-extra = {"Mosque": [], "Mall": [], "Bus": [], "Shop": []}; skipped = 0
+extra = {"Mosque": [], "School": [], "Park": [], "Mall": [], "Bus": [], "Shop": []}; skipped = 0
 for row in csv.DictReader(open(OV, encoding="utf-8")):
     cat = row["cat"] or ""; conf = float(row["confidence"] or 0)
     if cat in SKIP or conf < 0.4 or row["st"] in ("temporarily_closed", "permanently_closed"): skipped += 1; continue
@@ -92,6 +95,12 @@ for row in csv.DictReader(open(OV, encoding="utf-8")):
     elif cat in OV_MALL:
         if near(osm["Shopping_Malls"], x, y, 80): continue
         k, w = "Mall", 2.5
+    elif cat in OV_SCHOOL:
+        if near(osm["Schools"], x, y, 60): continue
+        k, w = "School", 3.0
+    elif cat in OV_PARK:
+        if near(osm["Parks"], x, y, 100): continue
+        k, w = "Park", PARK_W
     elif cat in OV_TRANSIT: k, w = "Bus", 2.5
     else: k, w = "Shop", SHOP_W
     r, c = px(x, y); pts[r, c] += w

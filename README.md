@@ -17,8 +17,10 @@ Every layer follows the real 30 m heat pixels, real streets and real buildings. 
 | Masjid an-Nabawi | OpenStreetMap | 10 |
 | Extra mosques (no OSM mosque within 40 m) | Overture Maps places, release 2026-11-18.0 | 3 |
 | Extra malls / department stores (no OSM mall within 80 m) | Overture Maps | 2.5 |
+| Extra schools (elementary, high, pre, specialty; no OSM school within 60 m) | Overture Maps | 3 |
+| Extra parks / playgrounds / gardens (no OSM park within 100 m) | Overture Maps | 1.5 |
 | Public transport (bus, rail, taxi) | Overture Maps | 2.5 |
-| Shops, food, health, banks, hotels, education, government | Overture Maps | 1 |
+| Shops, hotels & services: shops, restaurants, cafes, hotels, hospitals, clinics, pharmacies, banks, colleges, government offices, museums and historic sites | Overture Maps | 1 |
 
 - The weights are the same as "Places people use" in Map 01.
 - Overture places are used only with confidence of 0.4 or more and if not marked closed. Car-only, industrial, office-only and natural features are left out (full list in `movement_v5.py`).
@@ -27,35 +29,25 @@ Every layer follows the real 30 m heat pixels, real streets and real buildings. 
 - **Classes** are the 40 / 65 / 85 / 95th percentiles of the cells with movement, as in Map 01: Very Low, Low, Medium, High, Very High.
 - **Result:**
   - 263 km² of the 664 km² city boundary has movement. 401 km² has none (mountains, desert, empty land, housing with no destination within 800 m).
-  - Very High movement covers 13.1 km² in 10 zones.
+  - Very High movement covers 13.0 km² in 8 zones.
 - **Destinations used:**
   - 747 from OpenStreetMap.
-  - 3,554 extra from Overture: 165 mosques, 66 malls, 18 public transport stops and 3,305 shops, food and services.
+  - 3,547 extra from Overture: 165 mosques, 32 schools, 24 parks, 66 malls, 18 public transport stops and 3,242 shops, hotels and services.
 
 ## Map 01: Priority Areas for Cooling (layer by layer)
 
 | Step | Layer | Weight | Source |
 |---|---|---|---|
 | 1 | Land surface temperature | 40 % | `Heat_Zones_Madinah` (land surface temperature classes, 30 m) |
-| 2 | Places people use | 25 % | Same destinations and weights as the movement (OSM + Overture: mosques and schools 3, bus / rail and malls 2.5, parks 1.5, shops / food / services 1, Masjid an-Nabawi 10), within 300 m |
+| 2 | Places people use | 25 % | Same destinations and weights as the movement (OSM + Overture: mosques and schools 3, bus / rail and malls 2.5, parks 1.5, shops / hotels / services 1, Masjid an-Nabawi 10), within 300 m |
 | 3 | Where people walk | 20 % | Pedestrian movement v5 (percentile rank, above) |
 | 4 | Missing shade | 15 % | 1 − green share within about 270 m (OSM green land use + measured tree canopy) |
 | = | Cooling priority | | All four combined on a 30 m grid |
 
 - The weights are planning weights: heat first, then people.
 - **Classes** are set by share of street length: Critical is the top 5 %, Very High 85–95 %, High 65–85 %, Moderate 40–65 %, Low below 40 %.
-- **Trees** go on both sides of every walkable street. Spacing is set for each 50 m stretch from the priority under it:
-
-  | Priority | Critical | Very High | High | Moderate | Low |
-  |---|---|---|---|---|---|
-  | Tree every | 8 m | 10 m | 12 m | 16 m | 24 m |
-  | Trees | 30,438 | 75,940 | 133,270 | 148,446 | 167,096 |
-
-  - Crown: 53 m², the mean of 40,800 trees measured in Madinah (Meta/WRI 1 m canopy height).
-  - Trees are not placed on buildings, roads, junction corners or the Haram plaza.
-- **Result:**
-  - 567,011 new trees: 555,197 street trees and 11,814 at sites.
-  - Air about 0.33 °C cooler in High+ areas (131 km²) when the trees are mature. This uses +10.1 % canopy × 0.33 °C per 10 % canopy (WRI).
+- **New trees are not shown on the map** (client decision, 30 Nov 2026). `heat_priority.py` still computes the street-tree programme (8–24 m spacing by class, 53 m² crown) for later use, but the map has no new-tree layers, buttons, KPIs or tree plan in the click cards. Existing trees (measured canopy) are still shown.
+- **Places list and chips** = OSM + Overture (719 mosques, 122 schools, 47 bus / rail stops, 89 malls, 75 parks, 3,242 shops, hotels and services). Each place's score is this map's priority at its location × 100.
 - **Colours:** Critical is #A50026. Cooling priority and land surface temperature are drawn more opaque so the classes read clearly on the satellite image.
 - **Where people walk** shows every OSM street (brightness = movement) plus the busy corridors, the same streets as Map 02.
 - **Click anywhere** to see the priority class, the four components and the street tree spacing.
@@ -68,7 +60,7 @@ Every layer follows the real 30 m heat pixels, real streets and real buildings. 
   - The v3 walkers to the Haram and across the city are kept where movement is above zero.
   - Walkers go both ways on the Quba – Masjid an-Nabawi walkway (the two OSM footways of Quba Avenue).
 - **Busy street corridors:** 732 km. The v3 corridors are kept only where movement is above zero (21 km dropped).
-- **Points:** mosques, bus / rail stops, malls, and shops / food / services. All are off by default; click a point for its name and source.
+- **Points:** mosques, bus / rail stops, malls, and shops / hotels / services. All are off by default; click a point for its name and source.
 - **Click anywhere** for the movement class and the destinations within a 10-minute walk.
 
 ## Rebuild
@@ -82,6 +74,7 @@ python -I patch_v4.py         # template_v4.html from ../web/template.html
 python -I patch_v4_existing.py
 python -I patch_v4_map2clean.py
 python -I patch_v5_movement.py
+python -I patch_v5_notrees.py   # Map 01 without the new-tree layers
 python -I inject_v4.py        # -> index.html
 ```
 Use the ArcGIS Pro Python (`arcgispro-py3`). Only GDAL, numpy, scipy and duckdb are needed, no arcpy.
